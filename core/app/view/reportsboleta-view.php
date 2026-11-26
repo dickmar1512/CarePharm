@@ -63,8 +63,11 @@
                 $ruc_sfs = $empresa_sfs->Emp_Ruc;
             ?>
             <div class="card shadow-sm mt-3">
-                <div class="card-header border-0 d-flex align-items-center">
+                <div class="card-header border-0 d-flex align-items-center justify-content-between">
                     <h3 class="card-title text-bold"><i class="fas fa-list mr-1"></i> Resultados del Reporte</h3>
+                    <a href="./?view=resumenboletas&fecha=<?php echo urlencode($_GET['sd']); ?>" class="btn btn-primary btn-xs ml-auto">
+                        <i class="fas fa-layer-group mr-1"></i> Enviar por Resumen Diario (RC)
+                    </a>
                 </div>
                 <div class="card-body p-0">
                     <?php if(count($boletas) > 0): ?>
@@ -165,6 +168,9 @@
                                                         <i class="fas fa-file-archive"></i>
                                                     </a>
                                                 <?php endif; ?>
+                                                <a href="./?view=resumenboletas&fecha=<?php echo urlencode($bol->fecEmision); ?>&boleta=<?php echo $bol->id; ?>" class="btn btn-info btn-xs" title="Enviar en Resumen Diario de Boletas (RC)">
+                                                    <i class="fas fa-layer-group"></i>
+                                                </a>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

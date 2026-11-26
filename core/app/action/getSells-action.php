@@ -150,6 +150,41 @@ try {
         });
 
         $nombreSituacion = !empty($situacion) ? current($situacion)['nombre'] : 'Ejecutar Facturador sunat';
+
+        // Si es Boleta (tipo_comprobante = 3) y su envío individual no fue aceptado, verificar si fue enviada vía Resumen Diario (RC)
+        $anuladoPorResumen = false;
+        if (intval($sell->tipo_comprobante) === 3 && !in_array($estadoSituacion, ["03", "04", "11", "12"])) {
+            $resumenInfo = ResumenBoletaData::getUltimoResumenPorComprobante($sell->serie, $sell->comprobante);
+            if ($resumenInfo && $sqliteDb) {
+                $docRc = ResumenBoletaData::findSfsResumenDoc(
+                    $sqliteDb,
+                    $resumenInfo['identificador'],
+                    $resumenInfo['num_docu'],
+                    $resumenInfo['nom_arch']
+                );
+                if ($docRc) {
+                    $rcSitu = $docRc['IND_SITU'] ?? '';
+                    if (in_array($rcSitu, ["03", "04", "11", "12"])) {
+                        $estadoSituacion = $rcSitu;
+                        $fechaEnvio = !empty($docRc['FEC_ENVI']) ? $docRc['FEC_ENVI'] : $fechaEnvio;
+                        $nombreArchivo = !empty($docRc['NOM_ARCH']) ? $docRc['NOM_ARCH'] : $resumenInfo['nom_arch'];
+                        $comprobanteXML = $nombreArchivo . ".xml";
+                        $comprobanteCDR = "R" . $nombreArchivo . ".zip";
+                        if ($resumenInfo['tip_estado'] === '3') {
+                            $anuladoPorResumen = true;
+                            $nombreSituacion = "ANULADO (" . $resumenInfo['identificador'] . ")";
+                        } else {
+                            $sitRc = array_filter($listaSituacion['ListaSituacion'], function($item) use ($rcSitu) {
+                                return $item['id'] == $rcSitu;
+                            });
+                            $nomSitRc = !empty($sitRc) ? current($sitRc)['nombre'] : 'Enviado y Aceptado SUNAT';
+                            $nombreSituacion = $nomSitRc . " (" . $resumenInfo['identificador'] . ")";
+                        }
+                    }
+                }
+            }
+        }
+
         $estado = (isset($probar->TIPO_DOC) && $probar->TIPO_DOC == 7) ? "N.CRE: ".$probar->SERIE."-".$probar->COMPROBANTE : $nombreSituacion;
                         
         $descargarXML = false;
@@ -166,7 +201,7 @@ try {
 		$fechaFormateada = $fechaObj->format('d/m/Y H:i:s');
         $isCreditNote = (isset($probar->TIPO_DOC) && $probar->TIPO_DOC == 7);
         $isRejected = in_array($estadoSituacion, ["05", "10", "06"]); // Rechazado / Errores
-        $isAnnulled = ($sell->estado == 0 || stripos($nombreSituacion, 'anulad') !== false || stripos($nombreSituacion, 'baja') !== false);
+        $isAnnulled = ($anuladoPorResumen || $sell->estado == 0 || stripos($nombreSituacion, 'anulad') !== false || stripos($nombreSituacion, 'baja') !== false);
         
         $isInvalid = ($isCreditNote || $isRejected || $isAnnulled);
 
