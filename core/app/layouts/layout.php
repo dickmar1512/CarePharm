@@ -824,10 +824,28 @@
          */
         function formatearFecha(fechaString) {
             try {
+                if (typeof fechaString === 'string') {
+                    const match = fechaString.trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s].*)?$/);
+                    if (match) {
+                        const anio = parseInt(match[1], 10);
+                        const mes = parseInt(match[2], 10);
+                        const dia = parseInt(match[3], 10);
+                        const check = new Date(anio, mes - 1, dia);
+                        if (
+                            check.getFullYear() !== anio ||
+                            check.getMonth() !== mes - 1 ||
+                            check.getDate() !== dia
+                        ) {
+                            throw new Error('Fecha inválida');
+                        }
+                        return `${match[3]}/${match[2]}/${match[1]}`;
+                    }
+                }
+
                 const fechaObj = new Date(fechaString);
                 
                 if (isNaN(fechaObj.getTime())) {
-                throw new Error('Fecha inválida');
+                    throw new Error('Fecha inválida');
                 }
                 
                 const dia = fechaObj.getDate().toString().padStart(2, '0');

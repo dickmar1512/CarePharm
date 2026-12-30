@@ -10,10 +10,10 @@
 	if(count($_POST) > 0)
 	{
 		//BOLETA / FACTURA
-		$RUC              = $_POST["RUC"] ?? "";
-		$TIPO             = $_POST["TIPO"] ?? "";
-		$SERIE            = $_POST["SERIE"] ?? "";
-		$COMPROBANTE      = $_POST["COMPROBANTE"] ?? "";
+		$RUC              = trim($_POST["RUC"] ?? "");
+		$TIPO             = trim($_POST["TIPO"] ?? "");
+		$SERIE            = trim($_POST["SERIE"] ?? "");
+		$COMPROBANTE      = trim($_POST["COMPROBANTE"] ?? "");
 		
 		//ARCHIVO CAB
 		$tipOperacion     = $_POST["tipOperacion"] ?? "0101";
@@ -438,52 +438,7 @@
 
 			$conexion->query($sql_CAB);
 
-			$ar = fopen($downloadfile2, "a") or die("Error al crear");
-			fwrite($ar, $filecontent2);
-
-			//FIN SI EXISTE UN METODO POST "SE ESTAN RECIBIENDO DATOS"
-
-			//########## CONTENIDO ARCHIVO CAB === 21 ITEMS #############################
-			$downloadfile="../efact1.3.4/sunat_archivos/sfs/DATA/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".cab";
-
-			$filecontent=
-				$tipOperacion."|".
-				$fecEmision."|".
-				$horEmision."|".
-				$fecVencimiento."|".
-				$codLocalEmisor."|".
-				$tipDocUsuario."|".
-				$numDocUsuario."|".
-				$rznSocialUsuario."|".
-				$tipMoneda."|".
-				$sumTotTributos."|".
-				$sumTotValVenta."|".
-				$sumPrecioVenta."|".
-				$sumDescTotal."|".
-				$sumOtrosCargos."|".
-				$sumTotalAnticipos."|".
-				$sumImpVenta."|".
-				$ublVersionId."|".
-				$customizationId."|";
-
-			$ar = fopen($downloadfile, "a") or die("Error al crear");
-			fwrite($ar, $filecontent);	
-
-			//########## CONTENIDO ARCHIVO TRI === 6 ITEMS #############################
-			$downloadfile3 = "../efact1.3.4/sunat_archivos/sfs/DATA/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".tri";
-
-			$filecontent3=
-				$ideTributo."|".
-				$nomTributo."|".
-				$codTipTributo."|".
-				$mtoBaseImponible."|".
-				$mtoTributo."|";
-
-				$ar = fopen($downloadfile3, "a") or die("Error al crear");
-				fwrite($ar, $filecontent3);
-
-
-				#BASE DE DATOS ARCHIVO .TRI
+			#BASE DE DATOS ARCHIVO .TRI
 			$sql_TRI = "insert into tri (
 				TIPO_DOC,
 			  	ID_TIPO_DOC,
@@ -504,27 +459,8 @@
 
 			$conexion->query($sql_TRI);
 
-			//########## CONTENIDO ARCHIVO ACA === 10 ITEMS #############################
-			$downloadfile10 = "../efact1.3.4/sunat_archivos/sfs/DATA/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".aca";
-
-			$filecontent10 =
-				$ctaBancoNacionDetraccion."|".
-				$codBienDetraccion."|".
-				$porDetraccion."|".
-				$mtoDetraccion."|".
-				$codPaisCliente."|".
-				$codUbigeoCliente."|".
-				$desDireccionCliente."||".
-				$codPaisEntrega."|".
-				$codUbigeoEntrega."|".
-				$desDireccionEntrega."|";
-
-				$ar = fopen($downloadfile10, "a") or die("Error al crear");
-				fwrite($ar, $filecontent10);
-
-
-			#BASE DE DATOS ARCHIVO .TRI
-			$sql_CAB = "insert into aca (
+			#BASE DE DATOS ARCHIVO .ACA
+			$sql_ACA = "insert into aca (
 				TIPO_DOC,
 			  	ID_TIPO_DOC,
 				ctaBancoNacionDetraccion,
@@ -552,21 +488,10 @@
 				\"$desDireccionEntrega\"
 				)";
 
-			$conexion->query($sql_CAB);
-
-			//########## CONTENIDO ARCHIVO LEY === 2 ITEMS #############################0
-
-			$downloadfile4 = "../efact1.3.4/sunat_archivos/sfs/DATA/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".ley";
-
-			$filecontent4=
-				$codLeyenda."|".
-				$desLeyenda."|";
-
-			$ar=fopen($downloadfile4, "a") or die("Error al crear");
-			fwrite($ar, $filecontent4);
+			$conexion->query($sql_ACA);
 
 			#BASE DE DATOS ARCHIVO .LEY
-				$sql_LEY = "insert into ley (
+			$sql_LEY = "insert into ley (
 				  TIPO_DOC,
 				  ID_TIPO_DOC,
 				  codLeyenda,
@@ -578,7 +503,94 @@
 		  		  \"$desLeyenda\"
 				)";
 
-			$conexion->query($sql_LEY);				
+			$conexion->query($sql_LEY);
+
+			//FIN SI EXISTE UN METODO POST "SE ESTAN RECIBIENDO DATOS"
+
+			//########## ESCRITURA SEGURA DE ARCHIVOS PLANOS SFS #############################
+			$sfsDataDir = "../efact1.3.4/sunat_archivos/sfs/DATA";
+			if (!is_dir($sfsDataDir)) {
+				@mkdir($sfsDataDir, 0777, true);
+			}
+			if (!is_dir($sfsDataDir) || !is_writable($sfsDataDir)) {
+				die("Error al crear archivos planos: la carpeta $sfsDataDir no existe o no tiene permisos de escritura.");
+			}
+
+			//########## CONTENIDO ARCHIVO DET === 32 ITEMS #############################
+			if (file_put_contents($downloadfile2, $filecontent2, LOCK_EX) === false) {
+				die("Error al crear archivo plano: " . basename($downloadfile2));
+			}
+
+			//########## CONTENIDO ARCHIVO CAB === 21 ITEMS #############################
+			$downloadfile = $sfsDataDir."/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".cab";
+
+			$filecontent=
+				$tipOperacion."|".
+				$fecEmision."|".
+				$horEmision."|".
+				$fecVencimiento."|".
+				$codLocalEmisor."|".
+				$tipDocUsuario."|".
+				$numDocUsuario."|".
+				$rznSocialUsuario."|".
+				$tipMoneda."|".
+				$sumTotTributos."|".
+				$sumTotValVenta."|".
+				$sumPrecioVenta."|".
+				$sumDescTotal."|".
+				$sumOtrosCargos."|".
+				$sumTotalAnticipos."|".
+				$sumImpVenta."|".
+				$ublVersionId."|".
+				$customizationId."|";
+
+			if (file_put_contents($downloadfile, $filecontent, LOCK_EX) === false) {
+				die("Error al crear archivo plano: " . basename($downloadfile));
+			}
+
+			//########## CONTENIDO ARCHIVO TRI === 6 ITEMS #############################
+			$downloadfile3 = $sfsDataDir."/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".tri";
+
+			$filecontent3=
+				$ideTributo."|".
+				$nomTributo."|".
+				$codTipTributo."|".
+				$mtoBaseImponible."|".
+				$mtoTributo."|";
+
+			if (file_put_contents($downloadfile3, $filecontent3, LOCK_EX) === false) {
+				die("Error al crear archivo plano: " . basename($downloadfile3));
+			}
+
+			//########## CONTENIDO ARCHIVO ACA === 10 ITEMS #############################
+			$downloadfile10 = $sfsDataDir."/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".aca";
+
+			$filecontent10 =
+				$ctaBancoNacionDetraccion."|".
+				$codBienDetraccion."|".
+				$porDetraccion."|".
+				$mtoDetraccion."|".
+				$codPaisCliente."|".
+				$codUbigeoCliente."|".
+				$desDireccionCliente."||".
+				$codPaisEntrega."|".
+				$codUbigeoEntrega."|".
+				$desDireccionEntrega."|";
+
+			if (file_put_contents($downloadfile10, $filecontent10, LOCK_EX) === false) {
+				die("Error al crear archivo plano: " . basename($downloadfile10));
+			}
+
+			//########## CONTENIDO ARCHIVO LEY === 2 ITEMS #############################
+			$downloadfile4 = $sfsDataDir."/".$RUC."-".$TIPO."-".$SERIE."-".$COMPROBANTE.".ley";
+
+			$filecontent4=
+				$codLeyenda."|".
+				$desLeyenda."|";
+
+			if (file_put_contents($downloadfile4, $filecontent4, LOCK_EX) === false) {
+				die("Error al crear archivo plano: " . basename($downloadfile4));
+			}
 
 			print "<script>window.location='./?view=onesell&id=$s[1]&tipodoc=3';</script>";
 		//}		
